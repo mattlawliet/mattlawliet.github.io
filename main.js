@@ -5,7 +5,8 @@
 // says about itself beyond that — stats, gallery, description, versions — is fetched
 // live from Modrinth when its page is opened.
 
-// Same cache key as the <script> tag, so mc.js can't go stale on its own.
+// Same cache key as the <script> tag (md5 of main.js+style.css+mc.js, stamped by
+// sync.py), so mc.js can't go stale on its own.
 const ASSET_V = new URL(import.meta.url).searchParams.get('v') ?? '';
 
 const grid = document.getElementById('grid');
