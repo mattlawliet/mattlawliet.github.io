@@ -78,7 +78,7 @@ if (id === 'site') {
   const total = d.projects.reduce((n, p) => n + (p.downloads || 0), 0);
   document.body.classList.add('site');
   $('#name').textContent = 'Matt.dev';
-  $('#blurb').textContent = 'Minecraft mods and plugins that fix what should have worked already.';
+  $('#blurb').textContent = 'Custom Minecraft plugins and mods. Open for commissions.';
   $('#dl').textContent = `${total.toLocaleString()} downloads · ${d.projects.length} projects`;
   document.title = 'ready';
 } else {

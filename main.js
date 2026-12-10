@@ -27,14 +27,6 @@ const STATUS = {
   local: 'Unreleased',
 };
 
-// Tiers come straight from `status`; there is no separate field, and the three
-// "local" projects happen to be exactly the ones that are not Minecraft mods.
-const TIERS = [
-  { label: 'Published', match: (p) => p.status === 'published' || p.status === 'in-review' },
-  { label: 'Source available', match: (p) => p.status === 'source' },
-  { label: 'In the workshop', match: (p) => true },
-];
-
 // Live download count decides an item's rarity, which drives both its colour and how
 // much room its tile gets. Unreleased projects have no count and stay common.
 const RARITY = (d) =>
@@ -49,6 +41,8 @@ const num = (n) => (n == null ? '—' : n.toLocaleString());
 const date = (s) =>
   s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 const range = (a) => (!a?.length ? '—' : a.length === 1 ? a[0] : `${a[0]} – ${a[a.length - 1]}`);
+
+const KOFI = '<a href="https://ko-fi.com/mattlawliet" target="_blank" rel="noopener">Support on Ko-fi</a>';
 
 const status = (p) => STATUS[p.status] ?? 'Unreleased';
 
@@ -65,51 +59,8 @@ function ensureStage() {
 
 /* ── grid ─────────────────────────────────────────── */
 
-function tile(p) {
-  const r = RARITY(p.downloads);
-  const size = r === 'epic' ? 'big' : r === 'rare' ? 'wide' : '';
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = `tile ${size} ${p.downloads == null ? 'unreleased' : ''}`.trim();
-  el.dataset.id = p.id;
-  el.dataset.r = r;
-  el.setAttribute('aria-label', `${p.name} — ${p.kind}, ${status(p)}`);
-  el.innerHTML = `
-    ${p.id === top ? '<span class="glint-tag">most downloaded</span>' : ''}
-    <span class="art"></span>
-    ${p.id === 'wtf' ? '<span class="cursor-compass"></span>' : ''}
-    <span class="nm r-${r}">${esc(p.name)}</span>
-    <span class="bl">${esc(p.blurb)}</span>
-    <span class="dl">${p.downloads != null ? `${p.downloads.toLocaleString()} downloads` : esc(status(p))}</span>`;
-  return el;
-}
-
-function render() {
-  const left = [...PROJECTS].sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
-  const sections = [];
-  for (const t of TIERS) {
-    const mine = left.filter(t.match);
-    if (!mine.length) continue;
-    mine.forEach((p) => left.splice(left.indexOf(p), 1));
-    const sec = document.createElement('section');
-    sec.className = 'tier';
-    sec.innerHTML = `<h3 class="tier-h">${esc(t.label)}<span>${mine.length}</span></h3>`;
-    const g = document.createElement('div');
-    g.className = 'tier-grid';
-    g.append(...mine.map(tile));
-    sec.append(g);
-    sections.push(sec);
-  }
-  grid.replaceChildren(...sections);
-  document.getElementById('count').textContent = PROJECTS.length;
-
-  // Summed from projects.json rather than fetched: sync.py already keeps those counts
-  // current, and the alternative is eight API calls before the page can say anything.
-  const published = PROJECTS.filter((p) => p.downloads != null);
-  const total = published.reduce((n, p) => n + p.downloads, 0);
-  document.getElementById('tally').innerHTML =
-    `<b>${total.toLocaleString()}</b> downloads · ${published.length} published · ${PROJECTS.length} projects`;
-}
+// The tiles, tally and counts are written into index.html by sync.py, so the list reads
+// without JavaScript. This file only brings them to life: models, tooltip, project pages.
 
 /* ── the models behind the grid ───────────────────── */
 
@@ -143,6 +94,7 @@ async function mountModels() {
 
   for (const t of grid.querySelectorAll('.tile')) {
     const art = t.querySelector('.art');
+    if (t.hasAttribute('data-nomodel')) continue;   // no model drawn yet; skip the 404
     lib.loadItem(t.dataset.id)
       .then((item) => stage.add(art, item, { scale: t.classList.contains('big') ? 0.68 : 1 }))
       .catch(() => {});
@@ -223,7 +175,9 @@ grid.addEventListener('focusin', (e) => { const t = target(e); if (t) showTip(t)
 grid.addEventListener('focusout', hideTip);
 grid.addEventListener('click', (e) => {
   const t = target(e);
-  if (!t) return;
+  // tiles are real links: let a new-tab click through, open everything else in place
+  if (!t || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
   hideTip();
   openProject(t.dataset.id);
 });
@@ -326,6 +280,7 @@ async function openProject(id, push = true) {
         .then((item) => { stage.add(detailArt, item, { mode: 'detail' }); if (many) wireCarousel(p); })
         .catch(() => {});
     } else {
+      if (grid.querySelector(`[data-id="${p.id}"][data-nomodel]`)) return;
       lib.loadItem(p.id).then((item) => stage.add(detailArt, item, { scale: 0.85, mode: 'detail' })).catch(() => {});
     }
   });
@@ -334,7 +289,7 @@ async function openProject(id, push = true) {
   const links = detail.querySelector('.d-links');
 
   if (!p.modrinth) {
-    links.innerHTML = p.github ? `<a href="${esc(p.github)}" target="_blank" rel="noopener">Source on GitHub</a>` : '';
+    links.innerHTML = (p.github ? `<a href="${esc(p.github)}" target="_blank" rel="noopener">Source on GitHub</a>` : '') + KOFI;
     rest.innerHTML =
       statRow([
         ['Version', p.version ? `v${esc(p.version)}` : '—'],
@@ -356,6 +311,7 @@ async function openProject(id, push = true) {
     proj.issues_url && `<a href="${esc(proj.issues_url)}" target="_blank" rel="noopener">Issues</a>`,
     proj.wiki_url && `<a href="${esc(proj.wiki_url)}" target="_blank" rel="noopener">Wiki</a>`,
     proj.discord_url && `<a href="${esc(proj.discord_url)}" target="_blank" rel="noopener">Discord</a>`,
+    KOFI,
   ].filter(Boolean).join('');
 
   // The gallery is served from this repo, not Modrinth's CDN: sync.py mirrors the
@@ -422,7 +378,8 @@ function closeProject() {
 // The old #/wtf form still resolves, for links shared before this existed.
 function routedId() {
   const m = location.pathname.match(/^\/p\/([^/]+)\/?$/);
-  return m ? m[1] : location.hash.replace(/^#\//, '');
+  // only #/id is a route; #hire and #projects are plain in-page anchors
+  return m ? m[1] : location.hash.startsWith('#/') ? location.hash.slice(2) : '';
 }
 
 function route() {
@@ -445,10 +402,7 @@ fetch('/projects.json')
   .then((d) => {
     PROJECTS = d.projects;
     top = [...PROJECTS].sort((a, b) => (b.downloads || 0) - (a.downloads || 0))[0]?.id;
-    render();
     mountModels().catch(() => {});
     route();
   })
-  .catch(() => {
-    grid.innerHTML = '<p class="load-fail">Could not load projects. Try a refresh.</p>';
-  });
+  .catch(() => {});   // the static grid is already there; only the extras are missing

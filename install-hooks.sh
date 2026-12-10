@@ -73,7 +73,7 @@ set -e
 
 if [ \$status -eq 2 ]; then
   echo "\$out" | sed 's/^/  [site] /'
-  git add projects.json
+  git add projects.json index.html sitemap.xml p
   git commit -q -m "chore(site): $id release from \$(basename "$path")" || true
   if [ -n "\${MATTDEV_NOPUSH:-}" ]; then
     echo "  [site] committed, push held (MATTDEV_NOPUSH) — 'git -C $SITE push' when ready"

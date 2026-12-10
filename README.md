@@ -7,10 +7,10 @@ and it deploys.
 
 ```
 projects.json   the only source of truth for what appears on the site
-main.js         renders the grid and the project pages from that file
+main.js         models, tooltip and project pages on top of the static grid
 mc.js           draws every project's Minecraft model, one WebGL context for the page
 style.css
-sync.py         updates projects.json, stamps cache keys, writes the pages under p/
+sync.py         updates projects.json, writes the static grid + sitemap, stamps cache keys, writes p/
 install-hooks.sh  arms a post-commit hook in each project repo
 assets/         Minecraft models and textures, flattened ahead of time
 models/         .bbmodel files, textures embedded as data URIs
@@ -20,8 +20,12 @@ p/<id>/         generated project pages — do not edit, see below
 tools/          card renderer; not part of the site
 ```
 
-Tiles are **not** written in HTML. To change what the site shows, edit
-`projects.json` or run `./sync.py` — never `index.html`.
+The project tiles, the download tally and the "most used" list are written into
+`index.html` by `sync.py`, between `<!-- grid:start -->`-style markers, so the page
+lists every project with JavaScript off and search engines see them. Never edit
+between those markers; edit `projects.json` and run `./sync.py`. Everything outside
+them (hero, Commissions, About, footer) is hand-written HTML. `sync.py` also writes
+`sitemap.xml`.
 
 A project's tile size and name colour come from its live download count: 200+ is
 epic, 100+ rare, 25+ uncommon. Nothing sets them by hand.

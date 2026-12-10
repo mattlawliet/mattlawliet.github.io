@@ -358,7 +358,9 @@ def write_pages() -> int:
   <meta name="twitter:card" content="summary_large_image" />
   <!-- og:end -->"""
         out = re.sub(r"<!-- og:start -->.*?<!-- og:end -->", lambda _: tags, src, flags=re.S)
-        out = out.replace("<title>Matt.dev</title>", f"<title>{esc(p['name'])} — Matt.dev</title>", 1)
+        out = re.sub(r"<title>.*?</title>", lambda _: f"<title>{esc(p['name'])} — Matt.dev</title>", out, count=1)
+        out = re.sub(r'<meta name="description" content="[^"]*" />',
+                     lambda _: f'<meta name="description" content="{esc(desc)}" />', out, count=1)
         page = ROOT / "p" / pid / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
         if not page.is_file() or page.read_text() != out:
@@ -372,6 +374,85 @@ def write_pages() -> int:
 def esc(t: str) -> str:
     return (t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
              .replace('"', "&quot;"))
+
+
+# Mirrors RARITY and the tier labels in main.js's tooltip and page code; change both.
+def rarity(d):
+    return "common" if d is None else "epic" if d >= 200 else "rare" if d >= 100 else "uncommon" if d >= 25 else "common"
+
+
+STATUS = {"published": "Published", "in-review": "In review", "source": "Source available", "local": "Unreleased"}
+TIERS = [
+    ("Published", lambda p: p["status"] in ("published", "in-review")),
+    ("Source available", lambda p: p["status"] == "source"),
+    ("In the workshop", lambda p: True),
+]
+
+
+def write_static(doc: dict) -> bool:
+    """Write the project grid, the download tally and the top-project list into
+    index.html, plus sitemap.xml. The page reads fine with JavaScript off and search
+    engines see every project; main.js only adds the models and the project pages."""
+    html = ROOT / "index.html"
+    src = html.read_text()
+    projects = sorted(doc["projects"], key=lambda p: -(p.get("downloads") or 0))
+    published = [p for p in projects if p.get("downloads") is not None]
+    total = sum(p["downloads"] for p in published)
+    top = projects[0]["id"] if projects else None
+
+    def tile(p):
+        d, r = p.get("downloads"), rarity(p.get("downloads"))
+        size = {"epic": " big", "rare": " wide"}.get(r, "") + (" unreleased" if d is None else "")
+        return (
+            f'<a class="tile{size}" href="/p/{p["id"]}/" data-id="{p["id"]}" data-r="{r}"'
+            + ("" if p["id"] == "models" or (ROOT / f"assets/models/{p['id']}.json").is_file() else " data-nomodel")
+            + ">"
+            + ('<span class="glint-tag">most downloaded</span>' if p["id"] == top else "")
+            + '<span class="art"></span>'
+            + ('<span class="cursor-compass"></span>' if p["id"] == "wtf" else "")
+            + f'<span class="nm r-{r}">{esc(p["name"])}</span>'
+            + f'<span class="bl">{esc(p["blurb"])}</span>'
+            + f'<span class="dl">{esc(p["kind"])} · '
+            + (f"{d:,} downloads" if d is not None else STATUS.get(p["status"], "Unreleased"))
+            + "</span></a>"
+        )
+
+    left, grid = list(projects), []
+    for label, match in TIERS:
+        mine = [p for p in left if match(p)]
+        if not mine:
+            continue
+        left = [p for p in left if p not in mine]
+        grid.append(
+            f'\n<section class="tier"><h3 class="tier-h">{label}<span>{len(mine)}</span></h3>'
+            f'<div class="tier-grid">\n' + "\n".join(map(tile, mine)) + "\n</div></section>"
+        )
+
+    blocks = {
+        "grid": "".join(grid) + "\n",
+        "tally": f'<p class="tally"><b>{total:,}</b> downloads on Modrinth · '
+                 f"{len(published)} published · {len(projects)} projects</p>",
+        "proof": f'<p>{total:,} downloads across {len(published)} published projects. The most used:</p>\n'
+                 '<ol class="proof">' + "".join(
+                     f'<li><a href="/p/{p["id"]}/" class="r-{rarity(p["downloads"])}">{esc(p["name"])}</a> '
+                     f'<span>{p["downloads"]:,} downloads</span></li>' for p in published[:3]) + "</ol>",
+    }
+    out = src
+    for k, v in blocks.items():
+        out = re.sub(rf"<!-- {k}:start -->.*?<!-- {k}:end -->",
+                     lambda _: f"<!-- {k}:start -->{v}<!-- {k}:end -->", out, flags=re.S)
+
+    urls = [f"{SITE}/"] + [f"{SITE}/p/{p['id']}/" for p in doc["projects"]]
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+    sm = ROOT / "sitemap.xml"
+    changed = out != src or not sm.is_file() or sm.read_text() != sitemap
+    if changed:
+        html.write_text(out)
+        sm.write_text(sitemap)
+        print("static: grid, tally and sitemap rewritten")
+    return changed
 
 
 def main() -> int:
@@ -408,7 +489,10 @@ def main() -> int:
         print("\nno changes")
         # index.html can change without projects.json doing so, and the pages are
         # copies of it, so they are rebuilt regardless of whether the data drifted
-        return 2 if (not args.check and write_pages()) else 0
+        if args.check:
+            return 0
+        write_static(doc)
+        return 2 if write_pages() else 0
 
     if args.check:
         print(f"\n{total} change(s) pending — run ./sync.py to apply")
@@ -418,6 +502,7 @@ def main() -> int:
         ["date", "+%Y-%m-%d"], capture_output=True, text=True
     ).stdout.strip()
     DATA.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    write_static(doc)
     write_pages()
 
     print(f"\n{total} change(s) written to {DATA.name}")
