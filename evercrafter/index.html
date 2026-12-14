@@ -74,6 +74,15 @@ footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
 .steps li::before { content: counter(step); position: absolute; left: 14px; top: 11px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
 .steps li small, .why { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .arrow { color: var(--muted); padding: 0 4px; }
+.fold { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.fold > summary { cursor: pointer; list-style: none; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold > summary span { color: var(--muted); font-size: 13px; }
+.fold > summary:hover b { color: var(--accent); }
+.fold .steps { padding: 0 12px 12px; }
+.fold[open] > summary span { display: none; }
 code { font: 500 13px 'JetBrains Mono', ui-monospace, monospace; background: var(--row); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
 
 @media (max-width: 560px) {
@@ -182,7 +191,8 @@ code { font: 500 13px 'JetBrains Mono', ui-monospace, monospace; background: var
 <div class="note bad"><b>Short version:</b> 3 plugins and 2 world datapacks must be updated, or the server crashes or won't start on 26.3. Everything else is optional.</div>
 
 <section>
-  <h2>Steps</h2>
+  <details class="fold">
+  <summary><b>Upgrade steps</b> <span>6 steps, in order · tap to open</span></summary>
   <ol class="steps">
     <li><b>Stop the server and back up</b> the world and the <code>plugins</code> folder.</li>
     <li><b>Swap Paper for 26.3</b> (build 277 or newer).<small><a href="https://papermc.io/downloads/paper">papermc.io/downloads/paper</a></small></li>
@@ -191,6 +201,7 @@ code { font: 500 13px 'JetBrains Mono', ui-monospace, monospace; background: var
     <li><b>Copy in Matt's plugins</b> from the zip Matt sends.</li>
     <li><b>Start the server</b> and check the log.<small>Search for <code>Failed to load datapacks</code> and <code>Error occurred while enabling</code>. Neither should appear.</small></li>
   </ol>
+  </details>
 </section>
 
 <section>
@@ -266,11 +277,13 @@ code { font: 500 13px 'JetBrains Mono', ui-monospace, monospace; background: var
 </section>
 
 <section>
-  <h2>Optional settings: <em>tried on the test server</em></h2>
+  <details class="fold">
+  <summary><b>Optional settings</b> <span>2 changes tried on the test server · tap to open</span></summary>
   <ol class="steps">
     <li><b>Chests don't lock themselves when placed</b><small>In <code>plugins/LWC/core.yml</code>, change every <code>autoRegister: private</code> to <code>autoRegister: false</code>, then run <code>/lwc admin reload</code>. Players can still lock by hand with <code>/lock</code>, and existing locks stay.</small></li>
     <li><b>No "This chest is NOT protected" message</b><small>In <code>plugins/GriefPreventionData/messages.yml</code>, set the <code>UnprotectedChestWarning</code> text to <code>''</code>, then run <code>/gpreload</code>.</small></li>
   </ol>
+  </details>
 </section>
 </div>
 </main>
