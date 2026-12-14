@@ -186,23 +186,32 @@ code { font: 500 13px 'JetBrains Mono', ui-monospace, monospace; background: var
   <ol class="steps">
     <li><b>Stop the server and back up</b> the world and the <code>plugins</code> folder.</li>
     <li><b>Swap Paper for 26.3</b> (build 277 or newer).<small><a href="https://papermc.io/downloads/paper">papermc.io/downloads/paper</a></small></li>
-    <li><b>Update the 3 required plugins</b> below.<small>Delete the old jar, add the new one. Never keep two versions.</small></li>
-    <li><b>Fix the 2 world datapacks</b> in <code>world/datapacks</code>.</li>
+    <li><b>Update the 3 required plugins</b> (table below).<small>Delete the old jar, add the new one. Never keep two versions.</small></li>
+    <li><b>Fix the 2 required datapacks</b> in <code>world/datapacks</code> (table below).</li>
     <li><b>Copy in Matt's plugins</b> from the zip Matt sends.</li>
     <li><b>Start the server</b> and check the log.<small>Search for <code>Failed to load datapacks</code> and <code>Error occurred while enabling</code>. Neither should appear.</small></li>
   </ol>
 </section>
 
 <section>
-  <h2>Required: <em>the server breaks without these</em></h2>
+  <h2>Required plugins: <em>3, for step 3</em></h2>
   <table>
-    <thead><tr><th>Update</th><th>Version</th></tr></thead>
+    <thead><tr><th>Plugin</th><th>Version</th></tr></thead>
     <tbody>
       <tr><td><a href="https://modrinth.com/plugin/fastasyncworldedit">FastAsyncWorldEdit</a><small>Crashes the whole server on start. LWC and WorldGuard fail with it.</small></td><td class="v">2.15.5<span class="arrow">→</span>2.16.3</td></tr>
       <tr><td><a href="https://modrinth.com/plugin/packetevents">packetevents</a><small>Fails to load, which takes down Death Chest Reborn and Custom Discs.</small></td><td class="v">2.13.0<span class="arrow">→</span>2.15.1</td></tr>
       <tr><td><a href="https://modrinth.com/plugin/worldguard">WorldGuard</a><small>Fails to load, so regions aren't protected.</small></td><td class="v">7.0.18<span class="arrow">→</span>7.0.22</td></tr>
-      <tr><td><a href="https://modrinth.com/datapack/stackable-shulker-boxes">Stackable Shulker Boxes</a><small>datapack</small><small>The server refuses to start.</small></td><td class="v">1.2.1<span class="arrow">→</span>1.4.0</td></tr>
-      <tr><td>Player Head Drops<small>datapack · fixed copy in Matt's zip, same filename</small><small>The server refuses to start. After that's patched, every death drops a blank head instead of the player's own.</small></td><td class="v">fixed for 26.3</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Required datapacks: <em>2, for step 4</em></h2>
+  <table>
+    <thead><tr><th>Datapack in <code>world/datapacks</code></th><th>Version</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://modrinth.com/datapack/stackable-shulker-boxes">Stackable Shulker Boxes</a><small>The server refuses to start. Delete 1.2.1, add 1.4.0.</small></td><td class="v">1.2.1<span class="arrow">→</span>1.4.0</td></tr>
+      <tr><td>Player Head Drops<small>Fixed copy in Matt's zip, same filename: replace the old file. Without it the server refuses to start, and once that's patched every death drops a blank head instead of the player's own.</small></td><td class="v">fixed for 26.3</td></tr>
     </tbody>
   </table>
 </section>
