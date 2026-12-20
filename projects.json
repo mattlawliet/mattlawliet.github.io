@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26",
+  "generated": "2026-12-20",
   "note": "Edited by hand for copy; version/status/downloads are overwritten by sync.py. Keep `source` and `modrinth` accurate or sync skips the entry.",
   "projects": [
     {
@@ -217,9 +217,9 @@
       "blurb": "A searchable ledger of every chest and shulker box you've touched — what's inside and where you left it.",
       "detail": "Mark a container to start tracking it, and the mod keeps a running record of its contents and last known position. Shulker boxes are followed through inventory, placement, breaking, dropping, and hopper extraction, so the entry stays accurate when the box moves. A searchable grid screen finds any item across everything tracked.",
       "mc": "26.1.2–26.2",
-      "version": "2.4.3",
+      "version": "2.4.2",
       "status": "published",
-      "downloads": 402,
+      "downloads": 468,
       "modrinth": "wtf",
       "modrinth_type": "mod",
       "github": "https://github.com/mattlawliet/wtf",
